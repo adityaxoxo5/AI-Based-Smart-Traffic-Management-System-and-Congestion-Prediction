@@ -230,7 +230,39 @@ def ai_traffic_assistant(request: ChatRequest):
             if hour_match:
                 target_hour = int(hour_match.group(1))
 
-            target_weather = "Rain" if any(w in query_lower for w in ["rain", "storm"]) else "Clear"
+            target_weather = "Rain" if any(w in query_lower for w in ["rain", "storm"]) else None
+            live_temp = 28.0
+            live_humidity = 65.0
+
+            # If user didn't explicitly specify rain in prompt, fetch real live weather from Open-Meteo
+            if not target_weather:
+                try:
+                    import requests
+                    w_res = requests.get(
+                        "https://api.open-meteo.com/v1/forecast?latitude=17.3850&longitude=78.4867&current=temperature_2m,relative_humidity_2m,weather_code",
+                        timeout=2.0
+                    )
+                    if w_res.status_code == 200:
+                        curr_w = w_res.json().get("current", {})
+                        w_code = curr_w.get("weather_code", 0)
+                        live_temp = float(curr_w.get("temperature_2m", 28.0))
+                        live_humidity = float(curr_w.get("relative_humidity_2m", 65.0))
+                        if w_code in [65, 75, 82, 95, 96, 99]:
+                            target_weather = "Heavy Rain"
+                        elif w_code in [51, 53, 55, 61, 63, 80, 81]:
+                            target_weather = "Rainy"
+                        elif w_code in [45, 48]:
+                            target_weather = "Foggy"
+                        else:
+                            target_weather = "Clear"
+                except Exception:
+                    pass
+
+            if not target_weather:
+                target_weather = "Clear"
+                live_temp = 22.0 if target_weather == "Rain" else 28.0
+                live_humidity = 80.0 if target_weather == "Rain" else 65.0
+
             # Route planner uses Highway for primary route; Downtown for others
             target_road = "Highway" if "highway" in query_lower else ("Downtown" if "downtown" in query_lower else "Highway")
             speed_limit = 60 if target_road == "Highway" else 50
@@ -244,8 +276,8 @@ def ai_traffic_assistant(request: ChatRequest):
                 road_type=target_road,
                 speed_limit=speed_limit,
                 weather=target_weather,
-                temp=22.0 if target_weather == "Rain" else 28.0,
-                humidity=80.0 if target_weather == "Rain" else 65.0,
+                temp=live_temp,
+                humidity=live_humidity,
                 incident=0,
                 volume=estimated_volume,
                 model_type="xgb"
@@ -253,7 +285,7 @@ def ai_traffic_assistant(request: ChatRequest):
             speed_rec = speed_limit
             prediction_context = (
                 f"\n\n[LIVE XGBOOST MODEL PREDICTION METRICS]:\n"
-                f"- Target Context: {target_road} road | Hour {target_hour}:00 | Weather: {target_weather}\n"
+                f"- Target Context: {target_road} road | Hour {target_hour}:00 | Weather: {target_weather} ({live_temp}°C, {live_humidity}% humidity)\n"
                 f"- Predicted Congestion Index: {xgb_pred.get('congestion_index')}% ({xgb_pred.get('status')})\n"
                 f"- Recommended Speed Limit: {speed_rec} km/h\n"
                 f"Use these exact predicted values to deliver a clear traffic forecast."

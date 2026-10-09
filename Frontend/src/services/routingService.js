@@ -61,8 +61,53 @@ export async function searchLocation(query) {
   return [{ name: query.trim(), lat: 17.3457, lon: 78.5522 }];
 }
 
+// Fetch live weather from Open-Meteo API using route coordinates
+export async function fetchLiveWeather(lat, lon) {
+  try {
+    const url = `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current=temperature_2m,relative_humidity_2m,weather_code`;
+    const res = await fetch(url, { timeout: 3500 });
+    if (!res.ok) throw new Error("Weather API status not OK");
+    const data = await res.json();
+    const curr = data.current || {};
+    const code = curr.weather_code ?? 0;
+    const temp = Number(curr.temperature_2m ?? 28.0);
+    const humidity = Number(curr.relative_humidity_2m ?? 65.0);
+
+    // Map WMO Weather Interpretation Codes to dataset classes
+    // 0: Clear, 1-3: Mainly Clear / Overcast
+    // 45, 48: Fog
+    // 51-67, 80-82: Rain / Showers
+    // 65, 75, 82, 95+: Heavy Rain / Thunderstorm
+    let weatherLabel = "Clear";
+    if ([65, 75, 82, 95, 96, 99].includes(code)) {
+      weatherLabel = "Heavy Rain";
+    } else if ([51, 53, 55, 61, 63, 80, 81].includes(code)) {
+      weatherLabel = "Rainy";
+    } else if ([45, 48].includes(code)) {
+      weatherLabel = "Foggy";
+    } else {
+      weatherLabel = "Clear";
+    }
+
+    return {
+      weather: weatherLabel,
+      temperature: temp,
+      humidity: humidity,
+      code: code
+    };
+  } catch (err) {
+    console.warn("Could not fetch Open-Meteo live weather, using fallback:", err);
+    return {
+      weather: "Clear",
+      temperature: 28.0,
+      humidity: 65.0,
+      code: 0
+    };
+  }
+}
+
 // Predict Congestion via FastAPI XGBoost Model
-async function getMLPrediction(volume, roadType, weather, hour, speedLimit = 50, incident = 0, fallbackIndex = 0) {
+async function getMLPrediction(volume, roadType, weather, hour, speedLimit = 50, incident = 0, fallbackIndex = 0, temperature = 28.0, humidity = 65.0) {
   try {
     const response = await fetch('http://127.0.0.1:8000/api/predict', {
       method: 'POST',
@@ -74,8 +119,8 @@ async function getMLPrediction(volume, roadType, weather, hour, speedLimit = 50,
         road_type: roadType,
         speed_limit: speedLimit,
         weather: weather,
-        temperature: 28.0,
-        humidity: 65.0,
+        temperature: temperature,
+        humidity: humidity,
         incident_flag: incident,
         vehicle_volume: volume
       })
@@ -147,6 +192,9 @@ export async function calculateRoute(startCoords, destCoords) {
     }
 
     const currentHour = new Date().getHours();
+    
+    // Fetch real-time live weather at the destination location via Open-Meteo
+    const liveWeatherInfo = await fetchLiveWeather(destCoords.lat, destCoords.lon);
 
     const mappedRoutes = await Promise.all(
       sortedRoutes.map(async (route, index) => {
@@ -190,17 +238,16 @@ export async function calculateRoute(startCoords, destCoords) {
           incidentFlag = 1;
         }
 
-        const weatherConditions = ["Clear", "Rainy", "Heavy Rain"];
-        const estimatedWeather = weatherConditions[new Date().getHours() % weatherConditions.length];
-
         const mlResult = await getMLPrediction(
           estimatedVolume,
           estimatedRoadType,
-          estimatedWeather,
+          liveWeatherInfo.weather,
           currentHour,
           estimatedSpeedLimit,
           incidentFlag,
-          index
+          index,
+          liveWeatherInfo.temperature,
+          liveWeatherInfo.humidity
         );
 
         return {
@@ -213,6 +260,7 @@ export async function calculateRoute(startCoords, destCoords) {
           congestionIndex: mlResult.congestion_index,
           status: mlResult.status,
           coordinates,
+          weatherInfo: liveWeatherInfo
         };
       })
     );

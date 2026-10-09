@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { MapPin, Navigation, Crosshair, Loader2, Clock, Gauge } from 'lucide-react';
+import { MapPin, Navigation, Crosshair, Loader2, Clock, Gauge, CloudRain } from 'lucide-react';
 import { searchLocation, calculateRoute } from '../services/routingService';
 
 const RoutePlanner = ({
@@ -216,7 +216,15 @@ const RoutePlanner = ({
                 }`}
               >
                 <div className="flex justify-between items-start mb-2">
-                  <span className="text-xs font-bold text-slate-200">{rt.name}</span>
+                  <div>
+                    <span className="text-xs font-bold text-slate-200">{rt.name}</span>
+                    {rt.weatherInfo && (
+                      <div className="flex items-center space-x-1.5 text-[10px] text-sky-400 mt-0.5">
+                        <CloudRain className="w-3 h-3 text-sky-400" />
+                        <span>{rt.weatherInfo.weather} • {rt.weatherInfo.temperature}°C ({rt.weatherInfo.humidity}% hum)</span>
+                      </div>
+                    )}
+                  </div>
                   <span
                     className={`text-[10px] px-2 py-0.5 rounded font-semibold ${
                       rt.congestionIndex > 70
