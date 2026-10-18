@@ -13,7 +13,15 @@ function getBearing(lat1, lon1, lat2, lon2) {
   return ((Math.atan2(y, x) * 180) / Math.PI + 360) % 360;
 }
 
-export default function LiveNavigation({ routes, startQuery, destQuery }) {
+export default function LiveNavigation({
+  routes,
+  selectedRouteId = 0,
+  setSelectedRouteId,
+  startQuery,
+  destQuery,
+  autoPlay = false,
+  onAutoPlayConsumed
+}) {
   const mapRef      = useRef(null);
   const mapInst     = useRef(null);
   const layerGroup  = useRef(null);
@@ -26,11 +34,12 @@ export default function LiveNavigation({ routes, startQuery, destQuery }) {
   
   const speed = 1; // Hardcoded default speed
 
-  // Coordinates are already in [lat, lon] format from the API
-  const coords = routes?.[0]?.coordinates || [];
+  // Determine the active route based on selectedRouteId (defaults to optimal route 0)
+  const currentRoute = (routes && routes.find((r) => r.id === selectedRouteId)) || routes?.[0];
+  const coords = currentRoute?.coordinates || [];
   const hasRoute = coords.length > 1;
 
-  const totalKm    = routes?.[0]?.distanceKm ? parseFloat(routes[0].distanceKm) : 0;
+  const totalKm    = currentRoute?.distanceKm ? parseFloat(currentRoute.distanceKm) : 0;
   // Calculate how much we've covered roughly by percentage of steps
   const progressPct = hasRoute ? (stepIdx / (coords.length - 1)) : 0;
   const coveredKm  = totalKm * progressPct;
@@ -90,7 +99,13 @@ export default function LiveNavigation({ routes, startQuery, destQuery }) {
     const bearing = getBearing(coords[0][0], coords[0][1], coords[1][0], coords[1][1]);
     const icon = makeIcon(bearing);
     vehicleMark.current = L.marker(coords[0], { icon, zIndexOffset: 1000 }).addTo(lg);
-  }, [routes]);
+
+    // If navigated here via the "Start Navigation" button, immediately start the simulation!
+    if (autoPlay) {
+      setPlaying(true);
+      if (onAutoPlayConsumed) onAutoPlayConsumed();
+    }
+  }, [currentRoute, selectedRouteId]);
 
   // ── Animation tick ──────────────────────────────────────────────────────
   const tick = useCallback(() => {
@@ -196,8 +211,42 @@ export default function LiveNavigation({ routes, startQuery, destQuery }) {
         {/* Route Info */}
         {hasRoute && (
           <>
-            <div className="bg-[#141b29] border border-slate-800 rounded-xl p-3.5 space-y-2">
-              <div className="flex items-start gap-2">
+            <div className="bg-[#141b29] border border-slate-800 rounded-xl p-3.5 space-y-2.5">
+              <div className="flex items-center justify-between pb-2 border-b border-slate-800/80">
+                <span className="text-[10px] font-bold uppercase tracking-wider text-amber-400">
+                  {currentRoute?.name || 'Active Route'}
+                </span>
+                <span className={`text-[10px] px-2 py-0.5 rounded font-semibold ${
+                  (currentRoute?.congestionIndex || 0) > 70
+                    ? 'bg-red-500/20 text-red-400'
+                    : (currentRoute?.congestionIndex || 0) > 45
+                    ? 'bg-amber-500/20 text-amber-400'
+                    : 'bg-emerald-500/20 text-emerald-400'
+                }`}>
+                  {currentRoute?.congestionIndex ? `${currentRoute.congestionIndex}% Congestion` : 'Optimal'}
+                </span>
+              </div>
+
+              {/* Route Switching Tabs if multiple routes available */}
+              {routes && routes.length > 1 && setSelectedRouteId && (
+                <div className="flex gap-1.5 p-1 bg-[#0d121d] rounded-lg border border-slate-800/80">
+                  {routes.map((rt) => (
+                    <button
+                      key={rt.id}
+                      onClick={() => setSelectedRouteId(rt.id)}
+                      className={`flex-1 py-1.5 px-2 rounded-md text-[10px] font-semibold transition-all cursor-pointer ${
+                        selectedRouteId === rt.id
+                          ? 'bg-amber-500 text-slate-950 shadow-sm'
+                          : 'text-slate-400 hover:text-slate-200 hover:bg-slate-800/50'
+                      }`}
+                    >
+                      {rt.id === 0 ? 'Optimal' : `Alt ${rt.id}`}
+                    </button>
+                  ))}
+                </div>
+              )}
+
+              <div className="flex items-start gap-2 pt-1">
                 <div className="w-2 h-2 rounded-full bg-emerald-400 mt-1.5 flex-shrink-0" />
                 <div>
                   <p className="text-[9px] text-slate-500 uppercase font-bold">From</p>
@@ -278,11 +327,15 @@ export default function LiveNavigation({ routes, startQuery, destQuery }) {
 
         {/* Top bar */}
         <div className="flex items-center justify-between px-6 py-4 border-b border-slate-800 bg-[#0a0f18]">
-          <div>
-            
+          <div className="flex items-center gap-3">
             <h3 className="text-base font-bold text-slate-100">
               {hasRoute ? `${startQuery?.split(',')[0] || 'Start'} → ${destQuery?.split(',')[0] || 'Destination'}` : 'Awaiting Route'}
             </h3>
+            {hasRoute && currentRoute?.name && (
+              <span className="text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-slate-800 text-amber-400 border border-amber-500/30">
+                {currentRoute.name}
+              </span>
+            )}
           </div>
           {playing && (
             <div className="flex items-center gap-2 bg-blue-500/10 border border-blue-500/20 px-3 py-1.5 rounded-lg">

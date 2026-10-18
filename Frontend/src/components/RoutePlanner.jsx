@@ -9,7 +9,8 @@ const RoutePlanner = ({
   destCoords, setDestCoords,
   routes, setRoutes,
   selectedRouteId, setSelectedRouteId,
-  onRoutesFound
+  onRoutesFound,
+  onStartNavigation
 }) => {
   const [startSuggestions, setStartSuggestions] = useState([]);
   const [destSuggestions, setDestSuggestions] = useState([]);
@@ -250,6 +251,23 @@ const RoutePlanner = ({
                 </div>
               </div>
             ))}
+
+            {/* Start Navigation Action Button */}
+            {onStartNavigation && (
+              <div className="pt-2">
+                <button
+                  onClick={onStartNavigation}
+                  className="w-full py-3.5 px-4 bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-400 hover:to-teal-400 active:scale-[0.98] text-slate-950 font-bold rounded-xl shadow-lg shadow-emerald-500/20 transition-all flex items-center justify-center space-x-2 cursor-pointer text-sm"
+                >
+                  <Navigation className="w-4 h-4 fill-current" />
+                  <span>
+                    Start Navigation 
+                    
+                  </span>
+                </button>
+                
+              </div>
+            )}
           </div>
         )}
       </div>

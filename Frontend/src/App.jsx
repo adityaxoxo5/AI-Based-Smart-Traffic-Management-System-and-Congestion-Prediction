@@ -16,6 +16,7 @@ export default function App() {
   const [startQuery, setStartQuery] = useState('');
   const [destQuery, setDestQuery] = useState('');
   const [startCoords, setStartCoords] = useState(null);
+
   const [destCoords, setDestCoords] = useState(null);
   const [routes, setRoutes] = useState([]);
   const [selectedRouteId, setSelectedRouteId] = useState(0);
@@ -47,6 +48,13 @@ export default function App() {
   // Tabs that render their own full-screen map (hide the main MapView)
   const fullScreenTabs = ['signals', 'detection', 'navigate'];
 
+  const [autoStartNav, setAutoStartNav] = useState(false);
+
+  const handleStartNavigation = () => {
+    setAutoStartNav(true);
+    setActiveTab('navigate');
+  };
+
   return (
     <div className="flex h-screen w-screen overflow-hidden bg-[#0d121d]">
       <Sidebar activeTab={activeTab} setActiveTab={setActiveTab} />
@@ -66,13 +74,18 @@ export default function App() {
           selectedRouteId={selectedRouteId}
           setSelectedRouteId={setSelectedRouteId}
           onRoutesFound={handleRoutesFound}
+          onStartNavigation={handleStartNavigation}
         />
       )}
       {activeTab === 'navigate' && (
         <LiveNavigation
           routes={routes}
+          selectedRouteId={selectedRouteId}
+          setSelectedRouteId={setSelectedRouteId}
           startQuery={startQuery}
           destQuery={destQuery}
+          autoPlay={autoStartNav}
+          onAutoPlayConsumed={() => setAutoStartNav(false)}
         />
       )}
       {activeTab === 'analytics' && <AnalyticsDashboard startCoords={startCoords} destCoords={destCoords} />}
@@ -103,4 +116,4 @@ export default function App() {
       )}
     </div>
   );
-}
+}
