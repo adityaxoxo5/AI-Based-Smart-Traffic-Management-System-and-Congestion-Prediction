@@ -40,7 +40,7 @@ const MapView = ({ routes, selectedRouteId, startCoords, destCoords, hotspots, a
 
     layerGroup.clearLayers();
 
-    // 1. Render DBSCAN Hotspots if on Hotspots tab
+    // 1. Render Hotspots if on Hotspots tab
     if (activeTab === 'hotspots' && hotspots.length > 0) {
       const bounds = L.latLngBounds();
       hotspots.forEach((hs) => {
@@ -52,7 +52,7 @@ const MapView = ({ routes, selectedRouteId, startCoords, destCoords, hotspots, a
         });
 
         L.marker([hs.center_lat, hs.center_lon], { icon: hazardIcon })
-          .bindPopup(`<b>${hs.area_name}</b><br><span style="color:#ef4444;">${hs.risk_level} Risk Zone</span><br>${hs.incident_count} Incidents Reported`)
+          .bindPopup(`<b>${hs.area_name}</b><br><span style="color:#f87171; font-size:11px;">Identified Accident Hotspot</span>`)
           .addTo(layerGroup);
 
         bounds.extend([hs.center_lat, hs.center_lon]);

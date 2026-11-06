@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import Sidebar from './components/Sidebar';
 import MapView from './components/MapView';
 import RoutePlanner from './components/RoutePlanner';
@@ -22,6 +22,18 @@ export default function App() {
   const [selectedRouteId, setSelectedRouteId] = useState(0);
 
   const [hotspots, setHotspots] = useState([]);
+
+  // Auto-fetch default regional hotspots on initial load
+  useEffect(() => {
+    fetch('http://127.0.0.1:8000/api/hotspots')
+      .then((res) => res.json())
+      .then((data) => {
+        if (Array.isArray(data) && data.length > 0) {
+          setHotspots(data);
+        }
+      })
+      .catch((err) => console.warn("Could not pre-fetch default hotspots:", err));
+  }, []);
 
   const handleRoutesFound = (foundRoutes, start, dest) => {
     setRoutes(foundRoutes);
