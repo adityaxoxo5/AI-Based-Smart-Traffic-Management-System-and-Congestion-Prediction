@@ -356,11 +356,11 @@ CRITICAL INSTRUCTIONS:
 
 @app.get("/api/forecast/arima")
 def get_arima_forecast(
-    hour:int,
-    start_lat:float,
-    start_lon:float,
-    dest_lat:float,
-    dest_lon:float
+    hour: int = 8,
+    start_lat: float = 17.3850,
+    start_lon: float = 78.4867,
+    dest_lat: float = 17.4435,
+    dest_lon: float = 78.3772
 ):
 
     return generate_24h_arima_forecast(
@@ -634,7 +634,7 @@ async def detect_vehicles_in_video(video: UploadFile = File(...)):
         total_vehicles_detected = sum(peak_counts.values())
 
         return {
-            "output_video_url": f"http://127.0.0.1:8000/outputs/{output_filename}",
+            "output_video_url": f"/outputs/{output_filename}",
             "duration_sec": duration_sec,
             "total_frames": total_frames,
             "vehicle_counts": {
@@ -732,7 +732,7 @@ async def detect_preloaded_video():
     duration_sec   = round(total_frames / max(1, fps), 1)
 
     stats = {
-        "output_video_url": f"http://127.0.0.1:8000/uploads/{input_filename}",  # original clip, not a rendered one
+        "output_video_url": f"/uploads/{input_filename}",  # relative URL for local and production deployment
         "duration_sec": duration_sec,
         "total_frames": total_frames,
         "vehicle_counts": {

@@ -1,3 +1,5 @@
+import { API_BASE } from '../config';
+
 export async function searchLocation(query) {
   if (!query || query.length < 2) return [];
   
@@ -31,7 +33,7 @@ export async function searchLocation(query) {
   
   try {
     // 1. Primary: FastAPI Backend Geocoding Engine
-    const response = await fetch(`http://127.0.0.1:8000/api/geocode?q=${encodeURIComponent(query)}`);
+    const response = await fetch(`${API_BASE}/api/geocode?q=${encodeURIComponent(query)}`);
     if (response.ok) {
       const data = await response.json();
       if (data && data.length > 0) return data;
@@ -109,7 +111,7 @@ export async function fetchLiveWeather(lat, lon) {
 // Predict Congestion via FastAPI XGBoost Model
 async function getMLPrediction(volume, roadType, weather, hour, speedLimit = 50, incident = 0, fallbackIndex = 0, temperature = 28.0, humidity = 65.0) {
   try {
-    const response = await fetch('http://127.0.0.1:8000/api/predict', {
+    const response = await fetch(`${API_BASE}/api/predict`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({

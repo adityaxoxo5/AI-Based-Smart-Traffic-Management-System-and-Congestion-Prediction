@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { Bot, Send, Sparkles, ShieldCheck, Zap, RefreshCw } from 'lucide-react';
+import { API_BASE } from '../config';
 
 export default function AITrafficAssistant() {
   const [messages, setMessages] = useState([
@@ -22,7 +23,7 @@ export default function AITrafficAssistant() {
     setLoading(true);
 
     try {
-      const res = await fetch('http://127.0.0.1:8000/api/assistant/chat', {
+      const res = await fetch(`${API_BASE}/api/assistant/chat`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ message: query }),

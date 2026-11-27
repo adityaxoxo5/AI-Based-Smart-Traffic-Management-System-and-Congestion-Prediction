@@ -1,6 +1,7 @@
 
 import React, { useState, useEffect } from 'react';
 import { Camera, TrendingUp, Loader2, CheckCircle, AlertCircle } from 'lucide-react';
+import { API_BASE } from '../config';
 
 export default function VehicleDetection() {
   const [status, setStatus] = useState('idle'); // idle | processing | done | error
@@ -18,10 +19,7 @@ export default function VehicleDetection() {
     setErrorMsg('');
 
     try {
-      // FIXED: normal URL, not Markdown-formatted URL
-      const res = await fetch(
-        'http://127.0.0.1:8000/api/detect/preloaded'
-      );
+      const res = await fetch(`${API_BASE}/api/detect/preloaded`);
 
       if (!res.ok) {
         let errorMessage = 'Processing failed';
@@ -333,7 +331,7 @@ export default function VehicleDetection() {
           {/* Video */}
           {status === 'done' && result && result.output_video_url && (
             <video
-              src={result.output_video_url}
+              src={result.output_video_url.startsWith('http') ? result.output_video_url : `${API_BASE}${result.output_video_url}`}
               controls
               autoPlay
               loop

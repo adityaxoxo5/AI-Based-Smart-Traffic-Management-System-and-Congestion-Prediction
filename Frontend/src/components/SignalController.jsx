@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { Sliders, Activity, Play, Pause, TrendingDown, Fuel, Leaf, CheckCircle } from 'lucide-react';
+import { API_BASE } from '../config';
 
 export default function SignalController() {
   // Demand sliders state (Vehicles Per Hour per approach)
@@ -21,7 +22,7 @@ export default function SignalController() {
   const fetchOptimization = async () => {
     setLoading(true);
     try {
-      const res = await fetch('http://127.0.0.1:8000/api/signals/optimize', {
+      const res = await fetch(`${API_BASE}/api/signals/optimize`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({

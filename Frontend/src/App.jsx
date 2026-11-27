@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { API_BASE } from './config';
 import Sidebar from './components/Sidebar';
 import MapView from './components/MapView';
 import RoutePlanner from './components/RoutePlanner';
@@ -25,7 +26,7 @@ export default function App() {
 
   // Auto-fetch default regional hotspots on initial load
   useEffect(() => {
-    fetch('http://127.0.0.1:8000/api/hotspots')
+    fetch(`${API_BASE}/api/hotspots`)
       .then((res) => res.json())
       .then((data) => {
         if (Array.isArray(data) && data.length > 0) {
@@ -41,7 +42,7 @@ export default function App() {
     setStartCoords(start);
     setDestCoords(dest);
 
-    fetch('http://127.0.0.1:8000/api/hotspots', {
+    fetch(`${API_BASE}/api/hotspots`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({

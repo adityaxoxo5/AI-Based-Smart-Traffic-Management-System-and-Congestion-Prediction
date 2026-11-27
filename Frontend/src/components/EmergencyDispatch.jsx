@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { Ambulance, MapPin, Zap } from 'lucide-react';
+import { API_BASE } from '../config';
 
 export default function EmergencyDispatch({ startCoords, destCoords, startQuery, destQuery }) {
   const [incidentType, setIncidentType] = useState('Medical Emergency');
@@ -15,7 +16,7 @@ export default function EmergencyDispatch({ startCoords, destCoords, startQuery,
   const handleDispatch = async (currentIncidentType = incidentType) => {
     setLoading(true);
     try {
-      const res = await fetch('http://127.0.0.1:8000/api/emergency/dispatch', {
+      const res = await fetch(`${API_BASE}/api/emergency/dispatch`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({

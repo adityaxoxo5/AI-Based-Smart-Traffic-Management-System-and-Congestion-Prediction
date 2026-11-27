@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { Award, Zap, Sliders, Car, ShieldAlert, Cpu, CheckCircle2, Brain, TrendingUp } from 'lucide-react';
 import { BarChart, Bar, LineChart, Line, XAxis, YAxis, Tooltip, ResponsiveContainer } from 'recharts';
+import { API_BASE } from '../config';
 
 const AnalyticsDashboard = ({ startCoords, destCoords }) => {
   const [metrics, setMetrics] = useState(null);
@@ -20,7 +21,7 @@ const AnalyticsDashboard = ({ startCoords, destCoords }) => {
 
   // Fetch model benchmarks on mount
   useEffect(() => {
-    fetch('http://127.0.0.1:8000/api/analytics')
+    fetch(`${API_BASE}/api/analytics`)
       .then((res) => res.json())
       .then((data) => setMetrics(data))
       .catch((err) => console.error("Error loading metrics:", err));
@@ -32,7 +33,7 @@ const AnalyticsDashboard = ({ startCoords, destCoords }) => {
   // Fetch ARIMA forecast whenever route coordinates change
   useEffect(() => {
     const now = new Date().getHours();
-    let arimaUrl = `http://127.0.0.1:8000/api/forecast/arima?hour=${now}`;
+    let arimaUrl = `${API_BASE}/api/forecast/arima?hour=${now}`;
     if (startCoords && destCoords) {
       arimaUrl += `&start_lat=${startCoords.lat}&start_lon=${startCoords.lon}&dest_lat=${destCoords.lat}&dest_lon=${destCoords.lon}`;
     }
@@ -45,7 +46,7 @@ const AnalyticsDashboard = ({ startCoords, destCoords }) => {
   const handleRunPrediction = async (selectedModel = modelType) => {
     setLoading(true);
     try {
-      const response = await fetch('http://127.0.0.1:8000/api/predict', {
+      const response = await fetch(`${API_BASE}/api/predict`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
