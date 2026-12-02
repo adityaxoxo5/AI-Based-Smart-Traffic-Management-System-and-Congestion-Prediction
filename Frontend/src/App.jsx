@@ -97,6 +97,7 @@ export default function App() {
           setSelectedRouteId={setSelectedRouteId}
           startQuery={startQuery}
           destQuery={destQuery}
+          hotspots={hotspots}
           autoPlay={autoStartNav}
           onAutoPlayConsumed={() => setAutoStartNav(false)}
         />

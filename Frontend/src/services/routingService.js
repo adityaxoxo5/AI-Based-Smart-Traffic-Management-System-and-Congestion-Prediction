@@ -144,8 +144,8 @@ async function getMLPrediction(volume, roadType, weather, hour, speedLimit = 50,
 export async function calculateRoute(startCoords, destCoords) {
   try {
     const osrmUrls = [
-      `https://router.project-osrm.org/route/v1/driving/${startCoords.lon},${startCoords.lat};${destCoords.lon},${destCoords.lat}?overview=full&geometries=geojson&alternatives=true`,
-      `https://routing.openstreetmap.de/routed-car/route/v1/driving/${startCoords.lon},${startCoords.lat};${destCoords.lon},${destCoords.lat}?overview=full&geometries=geojson&alternatives=true`
+      `https://router.project-osrm.org/route/v1/driving/${startCoords.lon},${startCoords.lat};${destCoords.lon},${destCoords.lat}?overview=full&geometries=geojson&alternatives=true&annotations=speed,duration,distance`,
+      `https://routing.openstreetmap.de/routed-car/route/v1/driving/${startCoords.lon},${startCoords.lat};${destCoords.lon},${destCoords.lat}?overview=full&geometries=geojson&alternatives=true&annotations=speed,duration,distance`
     ];
 
     let data = null;
@@ -180,7 +180,7 @@ export async function calculateRoute(startCoords, destCoords) {
         const altLat = midLat - dLon * 0.25;
         const altLon = midLon + dLat * 0.25;
 
-        const altUrl = `https://router.project-osrm.org/route/v1/driving/${startCoords.lon},${startCoords.lat};${altLon.toFixed(4)},${altLat.toFixed(4)};${destCoords.lon},${destCoords.lat}?overview=full&geometries=geojson`;
+        const altUrl = `https://router.project-osrm.org/route/v1/driving/${startCoords.lon},${startCoords.lat};${altLon.toFixed(4)},${altLat.toFixed(4)};${destCoords.lon},${destCoords.lat}?overview=full&geometries=geojson&annotations=speed,duration,distance`;
         const altRes = await fetch(altUrl);
         if (altRes.ok) {
           const altData = await altRes.json();
@@ -201,6 +201,8 @@ export async function calculateRoute(startCoords, destCoords) {
     const mappedRoutes = await Promise.all(
       sortedRoutes.map(async (route, index) => {
         const coordinates = route.geometry.coordinates.map(([lon, lat]) => [lat, lon]);
+        const segmentSpeeds = (route.legs || []).flatMap((leg) => leg.annotation?.speed || []);
+        const segmentDistances = (route.legs || []).flatMap((leg) => leg.annotation?.distance || []);
         const distanceKm = (route.distance / 1000).toFixed(1);
         
         // Urban traffic multiplier tailored per route type
@@ -262,6 +264,8 @@ export async function calculateRoute(startCoords, destCoords) {
           congestionIndex: mlResult.congestion_index,
           status: mlResult.status,
           coordinates,
+          segmentSpeeds,
+          segmentDistances,
           weatherInfo: liveWeatherInfo
         };
       })

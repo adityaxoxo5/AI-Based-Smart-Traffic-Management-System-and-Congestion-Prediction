@@ -2,10 +2,39 @@ import React, { useState } from 'react';
 import { Bot, Send, Sparkles, ShieldCheck, Zap, RefreshCw } from 'lucide-react';
 import { API_BASE } from '../config';
 
+// Formats any backend chatbot text into clean, readable bullet points
+function formatReplyAsPoints(text) {
+  if (!text || typeof text !== 'string') return [];
+
+  const rawLines = text
+    .split(/\r?\n+/)
+    .map((line) => line.trim())
+    .filter(Boolean);
+
+  const points = [];
+  for (const line of rawLines) {
+    const cleaned = line.replace(/^([-•*]|\d+[.)])\s+/, '').trim();
+    if (!cleaned) continue;
+
+    // Split multi-sentence paragraphs into distinct bullet points without breaking decimals (e.g. 45.2%) or common abbreviations
+    const sentences = cleaned
+      .split(/(?<!\d|\bvs|\beg|\bie|\bDr|\bMr|\bMs|\bSt|\bRd|\bkm|\bhr)\.(?:\s+|$)|(?<=[!?])\s+/)
+      .map((s) => s.trim())
+      .filter((s) => s.length > 0);
+
+    for (const s of sentences) {
+      points.push(s.endsWith('.') || s.endsWith('!') || s.endsWith('?') ? s : `${s}.`);
+    }
+  }
+
+  return points.length > 0 ? points : [text.trim()];
+}
+
 export default function AITrafficAssistant() {
   const [messages, setMessages] = useState([
     {
       sender: 'ai',
+      isWelcome: true,
       text: "Hello! I am your AI Traffic Copilot. Ask me about congestion predictions, weather impact, DBSCAN accident hotspots, or alternate route recommendations!",
       actions: ["⚡ Rush hour forecast", "🌧️ Heavy rain advisory", "🚨 High-risk hazard zones"]
     }
@@ -86,7 +115,53 @@ export default function AITrafficAssistant() {
                 ? 'bg-amber-500 text-slate-950 font-medium rounded-tr-none' 
                 : 'bg-[#141b29] border border-slate-800 text-slate-200 rounded-tl-none'
             }`}>
-              <p className="whitespace-pre-line">{msg.text}</p>
+              {msg.sender === 'ai' ? (
+                <div className="space-y-2">
+                  {msg.isWelcome ? (
+                    <p className="whitespace-pre-line">{msg.text}</p>
+                  ) : (
+                    <ul className="space-y-1.5">
+                      {formatReplyAsPoints(msg.text).map((point, pIdx) => {
+                        const colonIdx = point.indexOf(':');
+                        const hasLabel = colonIdx > 0 && colonIdx < 36;
+                        return (
+                          <li key={pIdx} className="flex items-start gap-2">
+                            <span className="w-1.5 h-1.5 rounded-full bg-amber-400 mt-1.5 shrink-0" />
+                            <span>
+                              {hasLabel ? (
+                                <>
+                                  <strong className="text-amber-300 font-semibold">
+                                    {point.slice(0, colonIdx + 1)}
+                                  </strong>
+                                  {point.slice(colonIdx + 1)}
+                                </>
+                              ) : (
+                                point
+                              )}
+                            </span>
+                          </li>
+                        );
+                      })}
+                    </ul>
+                  )}
+                  {msg.actions && msg.actions.length > 0 && (
+                    <div className="flex flex-wrap gap-1.5 pt-1.5 border-t border-slate-800/80">
+                      {msg.actions.map((action, aIdx) => (
+                        <button
+                          key={aIdx}
+                          onClick={() => sendMessage(action)}
+                          disabled={loading}
+                          className="text-[10px] px-2 py-1 rounded-md bg-slate-800/80 hover:bg-amber-500/20 text-amber-300 border border-slate-700/80 hover:border-amber-500/40 transition cursor-pointer"
+                        >
+                          {action}
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              ) : (
+                <p className="whitespace-pre-line">{msg.text}</p>
+              )}
             </div>
           </div>
         ))}
